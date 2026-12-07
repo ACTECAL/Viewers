@@ -83,4 +83,4 @@ function readHeader(bytes) {
 /** A short name for a UID, for folders and files: fixed length, so paths stay within Windows limits. */
 const key = (value) => crypto.createHash('sha256').update(String(value)).digest('hex').slice(0, 20);
 
-module.exports = { isPart10, key, readHeader };
+module.exports = { integer, isPart10, key, readHeader, text, uid };
