@@ -14,29 +14,28 @@ import ApiService from './ApiService';
  * the whole session while ActiveUsersPanel connects/disconnects as it
  * mounts, and neither may tear down the other's connection.
  *
- * Topic shape matches erp-api's publisher: erp/study/<StudyInstanceUID>/updates
+ * The URL may only read this tenant's study topics (a share-link guest: only
+ * the shared study) and cannot publish. erp-api also issues the client ID the
+ * URL is valid for, so a second tab gets its own and AWS IoT never kicks the
+ * older connection.
+ *
+ * Topic shape matches erp-api's publisher:
+ * erp/<tenant>/study/<StudyInstanceUID>/updates, with the erp/<tenant>/study/
+ * prefix taken from the iot-url response.
  */
 
-const TOPIC_PREFIX = 'erp/study/';
 const TOPIC_SUFFIX = '/updates';
 const RETRY_MIN_MS = 1000;
 const RETRY_MAX_MS = 30000;
 const CONNECT_TIMEOUT_S = 15;
 
-const topicForStudy = studyUid => `${TOPIC_PREFIX}${studyUid}${TOPIC_SUFFIX}`;
-
-// Client IDs must be unique per connection: two tabs sharing one ID would
-// make AWS IoT kick the older connection, i.e. exactly when a second doctor
-// opens the study. Prefixed with the thing name for policy friendliness.
-const makeClientId = () =>
-  `erp_iot_service-${Math.random()
-    .toString(36)
-    .slice(2, 10)}-${Date.now().toString(36)}`;
 
 class IoTService {
   constructor() {
     this.client = null;
-    this.clientId = makeClientId();
+    this.topicPrefix = null;
+    // Set for a share-link guest: the only study its URL may subscribe to.
+    this.onlyStudy = null;
     this.studies = new Set();
     this.subscribed = new Set();
     this.refCount = 0;
@@ -100,8 +99,15 @@ class IoTService {
     this.opening = true;
 
     let url;
+    let clientId;
     try {
-      ({ url } = await new ApiService().getIotUrl());
+      const connection = await new ApiService().getIotUrl();
+      ({ url, clientId } = connection || {});
+      if (!url || !clientId || !connection.topicPrefix) {
+        throw new Error('incomplete connection details');
+      }
+      this.topicPrefix = connection.topicPrefix;
+      this.onlyStudy = connection.studyInstanceUid || null;
     } catch (err) {
       this.opening = false;
       console.warn('[mqtt] failed to fetch presigned URL:', err?.message || err);
@@ -116,7 +122,7 @@ class IoTService {
 
     try {
       const host = new URL(url).hostname;
-      const client = new Client(host, 443, '/mqtt', this.clientId);
+      const client = new Client(host, 443, '/mqtt', clientId);
 
       client.onMessageArrived = message => this.onMessage(message);
       client.onConnectionLost = resp => this.onConnectionLost(resp);
@@ -125,9 +131,10 @@ class IoTService {
 
       client.connect({
         useSSL: true,
-        // The presigned https:// URL is rewritten to wss:// by paho; the
-        // X-Amz-* query string travels along untouched.
+        // erp-api returns a presigned wss:// URL; the X-Amz-* query string
+        // travels along untouched.
         uris: [url],
+        mqttVersion: 4,
         timeout: CONNECT_TIMEOUT_S,
         onSuccess: () => {
           this.opening = false;
@@ -182,8 +189,11 @@ class IoTService {
       if (this.subscribed.has(studyUid)) {
         return;
       }
-
-      this.client.subscribe(topicForStudy(studyUid), {
+      // AWS IoT drops the connection on a subscribe the URL does not allow.
+      if (this.onlyStudy && studyUid !== this.onlyStudy) {
+        return;
+      }
+      this.client.subscribe(`${this.topicPrefix}${studyUid}${TOPIC_SUFFIX}`, {
         qos: 1,
         onSuccess: () => {
           this.subscribed.add(studyUid);
@@ -205,7 +215,11 @@ class IoTService {
 
       // Topic is the authority for the study when the payload omits it
       // (legacy DELETE payloads only carried an annotationUid).
-      const topicStudy = (message.destinationName || '').split('/')[2] || null;
+      const topic = message.destinationName || '';
+      const topicStudy =
+        this.topicPrefix && topic.startsWith(this.topicPrefix)
+          ? topic.slice(this.topicPrefix.length).split('/')[0] || null
+          : null;
 
       window.dispatchEvent(
         new CustomEvent('actecal:externalMeasurement', {

@@ -173,8 +173,8 @@ import React from 'react';
 // export { getCommandsModule, getToolbarModule };
 
 import ApiService, { TAB_SESSION_ID } from './services/ApiService';
-// IoT disabled: AWS IoT WebSocket kept failing, realtime sync turned off.
-// import IoTService from './services/IoTService';
+// Realtime measurement sync over AWS IoT Core (TASK_PLAN 15).
+import IoTService from './services/IoTService';
 import { MeasurementService } from '@ohif/core';
 
 import {
@@ -618,10 +618,10 @@ async function preRegistration({ extensionManager, servicesManager, commandsMana
       if (!studyUids.length) return;
       studyUids.forEach(studyUid => {
         loadedStudiesForMeasurements.add(studyUid);
-        // Join this study's realtime MQTT room (erp/study/<uid>/updates).
+        // Join this study's realtime MQTT room (erp/<tenant>/study/<uid>/updates).
         // IoTService ref-counts connect/disconnect so ActiveUsersPanel
         // mounting cannot tear down the session-level subscription.
-        // IoTService.connect(studyUid);
+        IoTService.connect(studyUid);
       });
 
       const previousHydrating = isHydrating;
