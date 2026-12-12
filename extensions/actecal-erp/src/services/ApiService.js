@@ -686,8 +686,10 @@ class ApiService {
   // SigV4 presigned AWS IoT Core WebSocket URL (MQTT over wss). The browser
   // cannot hold AWS credentials, so erp-api signs the handshake.
   async getIotUrl() {
+    // x-perm: erp-api checks that signed-in users hold this tenant's
+    // permission token before issuing a URL.
     return authFetch(`${this.baseUrl}/iot-url`, {
-      headers: { 'x-user-id': this.userId },
+      headers: { 'x-user-id': this.userId, ...this._permissionHeaders() },
     });
   }
 
