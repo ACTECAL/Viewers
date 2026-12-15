@@ -45,7 +45,8 @@ const getTenant = () => {
     const hostname = window.location.hostname;
     const subdomain = hostname.split('.')[0];
 
-    if (hostname.endsWith('.spectra.actecal.com') && TENANT_PATTERN.test(subdomain)) {
+    // <tenant>.spectra.actecal.com (live) or <tenant>.spectra-dev.actecal.com (dev); TASK_PLAN 20.
+    if (/\.spectra(-dev)?\.actecal\.com$/.test(hostname) && TENANT_PATTERN.test(subdomain)) {
       return subdomain;
     }
   } catch (err) {
