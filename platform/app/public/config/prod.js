@@ -22,22 +22,8 @@ window.config = {
     clientId: '',
     redirectUri: '',
   },
-  ai: {
-    enabled: true,
-    // Swappable AI provider + model. Change these any time without code changes.
-    provider: 'gemini',
-    // MedGemma (medical vision-language model) used through the Gemini API.
-    // Other Gemini models / providers can be added to the list below.
-    defaultModel: 'medgemma',
-    models: ['medgemma', 'gemini-2.5-flash', 'gemini-2.0-flash'],
-    // No key in the live bundle (it would be public). Until the backend serves a key, or a restricted key is
-    // chosen, AI requests fail with 'AI API key not configured' (AiService.js).
-    apiKey: '',
-    baseUrl: 'https://generativelanguage.googleapis.com/v1beta',
-    temperature: 0.2,
-    // Set false to check credits but not deduct (if backend endpoint below is not deployed).
-    deductCredit: true,
-  },
+  // No `ai` block: it fed the old browser-side Gemini client (extensions/actecal-erp/src/services/AiService.js),
+  // which nothing imports. Viewer AI goes through `gpu` below (DicomAiService.js, ScribeSocketService.js).
   // GPU AI / WebSocket transcription configuration
   gpu: {
     enabled: true,
