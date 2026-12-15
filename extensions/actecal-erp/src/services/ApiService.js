@@ -420,12 +420,11 @@ const redirectToLogin = () => {
   // (and register the matching redirect_uri) without touching the bundle.
   const configAuth = window.config?.auth || {};
 
-  const cognitoDomain =
-    auth.cognitoDomain ||
-    configAuth.cognitoDomain ||
-    'https://ap-south-1rxdtudilc.auth.ap-south-1.amazoncognito.com';
+  // No built-in pool or client: each deployment's config (config/default.js for dev, config/prod.js for live)
+  // or the tenant's /config names them, so a live build can never send people to dev's Cognito.
+  const cognitoDomain = auth.cognitoDomain || configAuth.cognitoDomain || '';
 
-  const clientId = auth.clientId || configAuth.clientId || '36t5q5ljl36405lcjfhajif16d';
+  const clientId = auth.clientId || configAuth.clientId || '';
 
   console.log('[AUTH REDIRECT] cognitoDomain:', cognitoDomain);
   console.log('[AUTH REDIRECT] clientId:', clientId);
@@ -448,7 +447,7 @@ const redirectToLogin = () => {
   console.log('[AUTH REDIRECT] clientId exists:', !!clientId);
   console.log('[AUTH REDIRECT] redirectUri exists:', !!redirectUri);
 
-  if (clientId && redirectUri) {
+  if (cognitoDomain && clientId && redirectUri) {
     const currentPath = window.location.pathname + window.location.search + window.location.hash;
 
     // "app=viewer" tells erp-api to send the browser back to the OHIF viewer

@@ -30,7 +30,9 @@ window.config = {
     // Other Gemini models / providers can be added to the list below.
     defaultModel: 'medgemma',
     models: ['medgemma', 'gemini-2.5-flash', 'gemini-2.0-flash'],
-    apiKey: 'djjfhjhfjdksjadyeuyeiruygdgsaJIAZ',
+    // No key in the live bundle (it would be public). Until the backend serves a key, or a restricted key is
+    // chosen, AI requests fail with 'AI API key not configured' (AiService.js).
+    apiKey: '',
     baseUrl: 'https://generativelanguage.googleapis.com/v1beta',
     temperature: 0.2,
     // Set false to check credits but not deduct (if backend endpoint below is not deployed).
