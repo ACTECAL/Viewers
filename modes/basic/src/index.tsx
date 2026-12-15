@@ -215,15 +215,18 @@ export function onModeExit({ servicesManager }: withAppTypes) {
 
 export const toolbarSections = {
   [TOOLBAR_SECTIONS.primary]: [
-    'MeasurementTools',
-    'Zoom',
-    'Pan',
-    'TrackballRotate',
     'WindowLevel',
-    'Capture',
-    'Layout',
+    'Pan',
+    'Zoom',
+    'StackScroll',
+    'MeasurementTools',
     'Crosshairs',
+    'MPR',
+    'TrackballRotate',
+    'invert',
+    'Reset',
     'MoreTools',
+    'Layout',
   ],
 
   [TOOLBAR_SECTIONS.viewportActionMenu.topLeft]: ['orientationMenu', 'dataOverlayMenu'],
@@ -259,7 +262,6 @@ export const toolbarSections = {
   ],
 
   MoreTools: [
-    'Reset',
     'rotate-right',
     'flipHorizontal',
     'ImageSliceSync',

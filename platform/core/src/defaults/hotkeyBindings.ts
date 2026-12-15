@@ -1,9 +1,44 @@
 const bindings = [
   {
     commandName: 'setToolActive',
+    commandOptions: { toolName: 'Length' },
+    label: 'Length',
+    keys: ['m'],
+    isEditable: true,
+  },
+  {
+    commandName: 'setToolActive',
+    commandOptions: { toolName: 'Pan' },
+    label: 'Pan',
+    keys: ['p'],
+    isEditable: true,
+  },
+  {
+    commandName: 'setToolActive',
+    commandOptions: { toolName: 'ArrowAnnotate' },
+    label: 'Annotate',
+    keys: ['a'],
+    isEditable: true,
+  },
+  {
+    commandName: 'setToolActive',
     commandOptions: { toolName: 'Zoom' },
     label: 'Zoom',
     keys: ['z'],
+    isEditable: true,
+  },
+  {
+    commandName: 'setToolActive',
+    commandOptions: { toolName: 'WindowLevel' },
+    label: 'Window/Level (W)',
+    keys: ['w'],
+    isEditable: true,
+  },
+  {
+    commandName: 'setToolActive',
+    commandOptions: { toolName: 'WindowLevel' },
+    label: 'Window/Level (L)',
+    keys: ['l'],
     isEditable: true,
   },
   {
@@ -40,6 +75,12 @@ const bindings = [
     commandName: 'flipViewportHorizontal',
     label: 'Flip Horizontally',
     keys: ['h'],
+    isEditable: true,
+  },
+  {
+    commandName: 'toggleFullscreen',
+    label: 'Fullscreen',
+    keys: ['f'],
     isEditable: true,
   },
   {

@@ -3,18 +3,31 @@ import type { IconProps } from '../types';
 
 export const LoadingOHIFMark = (props: IconProps) => (
   <svg
-    width="47"
-    height="47"
-    viewBox="0 0 47 47"
+    width="100"
+    height="120"
+    viewBox="0 0 100 120"
     xmlns="http://www.w3.org/2000/svg"
     {...props}
   >
-    <g
-      fill="#FFF"
-      fillRule="nonzero"
-    >
-      <path d="M43.585 0H29.763a3.415 3.415 0 0 0-3.415 3.415v13.822a3.415 3.415 0 0 0 3.415 3.415h13.822A3.415 3.415 0 0 0 47 17.237V3.415A3.415 3.415 0 0 0 43.585 0zM29.763 1.366h13.822c1.132 0 2.05.917 2.05 2.049v13.822a2.049 2.049 0 0 1-2.05 2.049H29.763a2.049 2.049 0 0 1-2.049-2.05V3.416c0-1.132.918-2.05 2.05-2.05zM17.237 0H3.415A3.415 3.415 0 0 0 0 3.415v13.822a3.415 3.415 0 0 0 3.415 3.415h13.822a3.415 3.415 0 0 0 3.415-3.415V3.415A3.415 3.415 0 0 0 17.237 0zM3.415 1.366h13.822c1.131 0 2.049.917 2.049 2.049v13.822a2.049 2.049 0 0 1-2.05 2.049H3.416a2.049 2.049 0 0 1-2.05-2.05V3.416c0-1.132.918-2.05 2.05-2.05zM43.585 26.348H29.763a3.415 3.415 0 0 0-3.415 3.415v13.822A3.415 3.415 0 0 0 29.763 47h13.822A3.415 3.415 0 0 0 47 43.585V29.763a3.415 3.415 0 0 0-3.415-3.415zm-13.822 1.366h13.822c1.132 0 2.05.918 2.05 2.05v13.821a2.049 2.049 0 0 1-2.05 2.05H29.763a2.049 2.049 0 0 1-2.049-2.05V29.763c0-1.131.918-2.049 2.05-2.049zM17.237 26.348H3.415A3.415 3.415 0 0 0 0 29.763v13.822A3.415 3.415 0 0 0 3.415 47h13.822a3.415 3.415 0 0 0 3.415-3.415V29.763a3.415 3.415 0 0 0-3.415-3.415zM3.415 27.714h13.822c1.131 0 2.049.918 2.049 2.05v13.821a2.049 2.049 0 0 1-2.05 2.05H3.416a2.049 2.049 0 0 1-2.05-2.05V29.763c0-1.131.918-2.049 2.05-2.049z" />
-    </g>
+    <rect x="15" y="40" width="10" height="20" rx="5" fill="#5ACCE6" opacity="0.8">
+      <animate attributeName="y" values="40; 10; 40" dur="1.2s" begin="0s" repeatCount="indefinite" />
+      <animate attributeName="height" values="20; 80; 20" dur="1.2s" begin="0s" repeatCount="indefinite" />
+    </rect>
+    <rect x="35" y="40" width="10" height="20" rx="5" fill="#0D6EFD">
+      <animate attributeName="y" values="40; 10; 40" dur="1.2s" begin="0.2s" repeatCount="indefinite" />
+      <animate attributeName="height" values="20; 80; 20" dur="1.2s" begin="0.2s" repeatCount="indefinite" />
+    </rect>
+    <rect x="55" y="40" width="10" height="20" rx="5" fill="#0D6EFD">
+      <animate attributeName="y" values="40; 10; 40" dur="1.2s" begin="0.4s" repeatCount="indefinite" />
+      <animate attributeName="height" values="20; 80; 20" dur="1.2s" begin="0.4s" repeatCount="indefinite" />
+    </rect>
+    <rect x="75" y="40" width="10" height="20" rx="5" fill="#5ACCE6" opacity="0.8">
+      <animate attributeName="y" values="40; 10; 40" dur="1.2s" begin="0.6s" repeatCount="indefinite" />
+      <animate attributeName="height" values="20; 80; 20" dur="1.2s" begin="0.6s" repeatCount="indefinite" />
+    </rect>
+    <text x="50" y="115" textAnchor="middle" fill="#0D6EFD" fontSize="16" fontFamily="sans-serif" fontWeight="bold" letterSpacing="2">
+      SPECTRA
+    </text>
   </svg>
 );
 

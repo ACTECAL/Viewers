@@ -27,6 +27,7 @@ import {
   ModalProvider,
   ViewportDialogProvider,
   UserAuthenticationProvider,
+  LoadingIndicatorProgress,
 } from '@ohif/ui-next';
 // Viewer Project
 // TODO: Should this influence study list?
@@ -35,7 +36,9 @@ import createRoutes from './routes';
 import appInit from './appInit.js';
 import OpenIdConnectRoutes from './utils/OpenIdConnectRoutes';
 import { ShepherdJourneyProvider } from 'react-shepherd';
+import MobileBottomNav from '../../../extensions/actecal-erp/src/components/MobileBottomNav';
 import './App.css';
+import './MobileOptimizations.css';
 
 let commandsManager: CommandsManager,
   extensionManager: ExtensionManager,
@@ -71,6 +74,27 @@ function App({
 }) {
   const [init, setInit] = useState(null);
   useEffect(() => {
+    // Extract custom Actecal auth parameters from URL
+    const urlParams = new URLSearchParams(window.location.search);
+    const userId = urlParams.get('userid') || urlParams.get('userId');
+    const guestToken = urlParams.get('guestToken');
+    const tenant = urlParams.get('tenant');
+    
+    if (userId) {
+      localStorage.setItem('actecal_userId', userId);
+    }
+    if (guestToken) {
+      sessionStorage.setItem('actecal_guestToken', guestToken);
+    }
+    // The ERP launches the viewer with ?tenant=... (Receipt.js) but localStorage
+    // is scoped to this origin, so without persisting it every API call fell back
+    // to the build-time window.config.tenant. ApiService reads this back. The
+    // slug guard keeps a malformed value from turning into a 500 from erp-api's
+    // getTenantInfo on every request.
+    if (tenant && /^[a-z0-9][a-z0-9-]{0,62}$/i.test(tenant)) {
+      localStorage.setItem('tenantName', tenant);
+    }
+
     const run = async () => {
       appInit(config, defaultExtensions, defaultModes).then(setInit).catch(console.error);
     };
@@ -79,7 +103,11 @@ function App({
   }, []);
 
   if (!init) {
-    return null;
+    return (
+      <div className="bg-background h-screen w-screen absolute top-0 left-0">
+        <LoadingIndicatorProgress className="h-full w-full" />
+      </div>
+    );
   }
 
   // Set above for named export
@@ -173,6 +201,7 @@ function App({
         basename={routerBasename}
         future={routerFutureFlags}
       >
+        <MobileBottomNav />
         {authRoutes}
         {appRoutes}
       </BrowserRouter>

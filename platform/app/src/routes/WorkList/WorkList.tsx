@@ -46,6 +46,15 @@ const { sortBySeriesDate } = utils;
 
 const seriesInStudiesMap = new Map();
 
+function toTitleCase(value) {
+  if (!value) {
+    return value;
+  }
+  return String(value)
+    .toLowerCase()
+    .replace(/\b\w/g, char => char.toUpperCase());
+}
+
 /**
  * TODO:
  * - debounce `setFilterValues` (150ms?)
@@ -257,7 +266,6 @@ function WorkList({
       studyInstanceUid,
       accession,
       modalities,
-      instances,
       description,
       mrn,
       patientName,
@@ -299,57 +307,60 @@ function WorkList({
       clickableCY: studyInstanceUid,
       row: [
         {
-          key: 'patientName',
-          content: patientName ? makeCopyTooltipCell(patientName) : null,
-          gridCol: 4,
-        },
-        {
           key: 'mrn',
           content: makeCopyTooltipCell(mrn),
+          gridCol: 2,
+        },
+        {
+          key: 'patientName',
+          content: patientName ? makeCopyTooltipCell(toTitleCase(patientName)) : null,
+          gridCol: 3,
+        },
+        {
+          key: 'patientAge',
+          content: study.patientAge || 'NA',
+          gridCol: 2,
+        },
+        {
+          key: 'status',
+          content: study.status || 'CREATED',
+          gridCol: 3,
+        },
+        {
+          key: 'center',
+          content: 'NA', // placeholder
+          gridCol: 3,
+        },
+        {
+          key: 'history',
+          content: 'NA', // placeholder
           gridCol: 3,
         },
         {
           key: 'studyDate',
           content: (
-            <>
-              {studyDate && <span className="mr-4">{studyDate}</span>}
-              {studyTime && <span>{studyTime}</span>}
-            </>
+            <div className="flex flex-col">
+              {studyDate && <span>{studyDate}</span>}
+              {studyTime && <span className="text-sm text-gray-400">{studyTime}</span>}
+            </div>
           ),
           title: `${studyDate || ''} ${studyTime || ''}`,
-          gridCol: 5,
-        },
-        {
-          key: 'description',
-          content: makeCopyTooltipCell(description),
-          gridCol: 4,
-        },
-        {
-          key: 'modality',
-          content: modalities,
-          title: modalities,
           gridCol: 3,
         },
         {
-          key: 'accession',
-          content: makeCopyTooltipCell(accession),
-          gridCol: 3,
+          key: 'report',
+          content: 'NA', // placeholder
+          gridCol: 1,
         },
         {
-          key: 'instances',
-          content: (
-            <>
-              <Icons.GroupLayers
-                className={classnames('mr-2 inline-flex w-4', {
-                  'text-primary': isExpanded,
-                  'text-secondary-light': !isExpanded,
-                })}
-              />
-              {instances}
-            </>
-          ),
-          title: (instances || 0).toString(),
-          gridCol: 2,
+          key: 'share',
+          content: 'NA', // placeholder
+          gridCol: 1,
+        },
+        {
+          key: 'actions',
+          content: <Icons.LaunchArrow className="w-5 text-primary-light hover:text-white" />,
+          gridCol: 1,
         },
       ],
       // Todo: This is actually running for all rows, even if they are
@@ -419,12 +430,42 @@ function WorkList({
               query.append('StudyInstanceUIDs', studyInstanceUid);
               preserveQueryParameters(query);
 
+              // Actecal custom launch: open the actecal-radiology viewer
+              // (/viewer) for the worklist's study-open button. The visible
+              // mode launcher is the longitudinal "Basic Viewer" mode, and the
+              // actecal-radiology mode itself is hidden; both should land on
+              // /viewer?StudyInstanceUIDs=...&userId=...&tenant=... (no
+              // datasource path segment), matching the ERP Receipt page.
+              const isActecalMode =
+                mode.routeName === 'viewer' ||
+                mode.displayName === 'Basic Viewer';
+              let modeLink: string;
+              if (isActecalMode) {
+                // userId is stored by App.tsx on load (from URL) and/or passed
+                // as ?userId=. tenant comes from appConfig (config default.js).
+                const urlParams = new URLSearchParams(window.location.search);
+                const userId =
+                  urlParams.get('userId') ||
+                  urlParams.get('userid') ||
+                  localStorage.getItem('actecal_userId') ||
+                  '';
+                const tenant =
+                  urlParams.get('tenant') ||
+                  appConfig.tenant ||
+                  'autolight';
+                if (userId) query.append('userId', userId);
+                if (tenant) query.append('tenant', tenant);
+                modeLink = `/viewer?${query.toString()}`;
+              } else {
+                modeLink = `${mode.routeName}${dataPath || ''}?${query.toString()}`;
+              }
+
               return (
                 mode.displayName && (
                   <Link
                     className={isValidMode ? '' : 'cursor-not-allowed'}
                     key={i}
-                    to={`${mode.routeName}${dataPath || ''}?${query.toString()}`}
+                    to={modeLink}
                     onClick={event => {
                       // In case any event bubbles up for an invalid mode, prevent the navigation.
                       // For example, the event bubbles up when the icon embedded in the disabled button is clicked.
@@ -488,7 +529,7 @@ function WorkList({
       onClick: () =>
         show({
           content: AboutModal,
-          title: AboutModal?.title ?? t('AboutModal:About OHIF Viewer'),
+          title: AboutModal?.title ?? '',
           containerClassName: AboutModal?.containerClassName ?? 'max-w-md',
         }),
     },
@@ -512,6 +553,34 @@ function WorkList({
       onClick: () => {
         navigate(`/logout?redirect_uri=${encodeURIComponent(window.location.href)}`);
       },
+    });
+  }
+
+  // @ts-ignore
+  if (window.electronAPI) {
+    menuOptions.push({
+      title: 'Toggle Cloud / Local Sync',
+      icon: 'cloud-download',
+      onClick: () => {
+        const currentSource = searchParams.get('datasource') || 'local-orthanc';
+        const newSource = currentSource === 'local-orthanc' ? 'cloud-server' : 'local-orthanc';
+        const search = qs.stringify({ ...queryFilterValues, datasource: newSource });
+        window.location.href = `/?${search}`;
+      }
+    });
+
+    menuOptions.push({
+      title: 'Set Local Storage Directory',
+      icon: 'folder',
+      onClick: async () => {
+        // @ts-ignore
+        const dir = await window.electronAPI.selectDirectory();
+        if (dir) {
+          // @ts-ignore
+          await window.electronAPI.setStorageDir(dir);
+          alert(`Storage directory set to ${dir}. Local server restarted.`);
+        }
+      }
     });
   }
 
