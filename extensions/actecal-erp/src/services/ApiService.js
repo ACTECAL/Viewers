@@ -442,7 +442,7 @@ const redirectToLogin = () => {
   const redirectUri =
     auth.redirectUri ||
     configAuth.redirectUri ||
-    `${apiBaseUrl}/erp/${tenantName}/auth/cognito-callback`;
+    `${apiBaseUrl}/erp/auth/cognito-callback`; // one callback per environment; the tenant travels in state (TASK_PLAN 20)
 
   console.log('[AUTH REDIRECT] final redirectUri:', redirectUri);
   console.log('[AUTH REDIRECT] clientId exists:', !!clientId);
