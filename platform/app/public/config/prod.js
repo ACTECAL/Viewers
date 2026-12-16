@@ -17,7 +17,7 @@ window.config = {
   // NOTE: redirectUri must be listed in the Cognito app client's allowed
   // callback URLs.
   auth: {
-    cognitoDomain: 'https://actecal-prod-5.auth.ap-south-1.amazoncognito.com',
+    cognitoDomain: 'https://sso.actecal.com', // prod pool's custom domain
     // The tenant's own client comes from its /config; no shared default on live.
     clientId: '',
     redirectUri: '',
