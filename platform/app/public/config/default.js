@@ -14,7 +14,7 @@ window.config = {
   // NOTE: redirectUri must be listed in the Cognito app client's allowed
   // callback URLs.
   auth: {
-    cognitoDomain: 'https://ap-south-1rxdtudilc.auth.ap-south-1.amazoncognito.com',
+    cognitoDomain: 'https://sso-dev.actecal.com', // dev pool's custom domain
     clientId: '36t5q5ljl36405lcjfhajif16d',
     redirectUri: '',
   },
