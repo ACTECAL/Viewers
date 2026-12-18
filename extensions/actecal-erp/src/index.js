@@ -172,7 +172,7 @@ import React from 'react';
 
 // export { getCommandsModule, getToolbarModule };
 
-import ApiService, { TAB_SESSION_ID } from './services/ApiService';
+import ApiService, { TAB_SESSION_ID, loadUserName } from './services/ApiService';
 // Realtime measurement sync over AWS IoT Core (TASK_PLAN 15).
 import IoTService from './services/IoTService';
 import { MeasurementService } from '@ohif/core';
@@ -534,6 +534,9 @@ async function preRegistration({ extensionManager, servicesManager, commandsMana
     measurementSource,
     toMeasurementSchema
   );
+
+  // Header name: after initializeStudy, so a share-link guest's link is already stored.
+  loadUserName();
 
   // Hook into display set loading to dynamically fetch measurements when navigating via Single Page App routing
   const { displaySetService, cornerstoneViewportService } = servicesManager.services;
