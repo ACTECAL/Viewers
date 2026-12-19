@@ -62,6 +62,23 @@ function Header({
     setTheme(prev => (prev === 'dark' ? 'light' : 'dark'));
   };
 
+  // The signed-in person's name (or a share-link guest's). The actecal-erp extension stores it in
+  // sessionStorage 'actecal_userName' and announces it with the 'actecal:user' event; without it
+  // (standalone edition, or before it loads) nothing is shown.
+  const [userName, setUserName] = useState(() => {
+    try {
+      return sessionStorage.getItem('actecal_userName') || '';
+    } catch {
+      return '';
+    }
+  });
+
+  useEffect(() => {
+    const onUser = (event: Event) => setUserName((event as CustomEvent).detail?.name || '');
+    window.addEventListener('actecal:user', onUser);
+    return () => window.removeEventListener('actecal:user', onUser);
+  }, []);
+
   return (
     <IconPresentationProvider
       size="large"
@@ -128,10 +145,14 @@ function Header({
 
               <div className="border-muted mx-1.5 h-[25px] border-r hidden md:block"></div>
 
-              {/* Doctor Login Placeholder */}
-              {!isReturnEnabled && (
-                <div className="hidden md:flex flex-shrink-0 items-center text-white mr-4 text-sm font-semibold">
-                   DR BHARAT GUPTA
+              {/* Signed-in user */}
+              {!isReturnEnabled && userName && (
+                <div
+                  className="hidden md:flex flex-shrink-0 items-center text-white mr-4 text-sm font-semibold"
+                  title={userName}
+                  data-cy="header-user-name"
+                >
+                  <span className="max-w-[220px] truncate">{userName}</span>
                 </div>
               )}
 

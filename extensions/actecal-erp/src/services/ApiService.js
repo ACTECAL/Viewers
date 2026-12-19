@@ -307,8 +307,65 @@ const fetchAndStorePermissions = async () => {
       };
       localStorage.setItem('user', JSON.stringify(updatedUser));
     }
+    publishUserName(data?.userName);
   } catch (err) {
     console.error('Permission fetch failed:', err);
+  }
+};
+
+// The header shows this name (platform/ui-next Header.tsx reads sessionStorage
+// 'actecal_userName' and listens for 'actecal:user').
+const USER_NAME_KEY = 'actecal_userName';
+export const publishUserName = name => {
+  const value = typeof name === 'string' ? name.trim().slice(0, 80) : '';
+  if (!value) {
+    return;
+  }
+  try {
+    sessionStorage.setItem(USER_NAME_KEY, value);
+  } catch (err) {
+    // storage blocked: the event below still updates this page
+  }
+  window.dispatchEvent(new CustomEvent('actecal:user', { detail: { name: value } }));
+};
+
+// A share-link guest's name travels in the share link itself (claim `name`). Read
+// for display only; the API verifies the link on every call.
+const guestNameFromShareToken = token => {
+  try {
+    const part = String(token || '').split('.')[1] || '';
+    const binary = atob(part.replace(/-/g, '+').replace(/_/g, '/'));
+    const json = new TextDecoder().decode(Uint8Array.from(binary, c => c.charCodeAt(0)));
+    const claims = JSON.parse(json);
+    return typeof claims?.name === 'string' ? claims.name : '';
+  } catch (err) {
+    return '';
+  }
+};
+
+// Once per tab: the signed-in user's name from GET /auth/get-permission. A plain
+// fetch on purpose: a background lookup must never start the sign-in redirect.
+export const loadUserName = async () => {
+  try {
+    if (sessionStorage.getItem(USER_NAME_KEY)) {
+      return;
+    }
+    const guestToken = sessionStorage.getItem('actecal_guestToken');
+    if (guestToken) {
+      publishUserName(guestNameFromShareToken(guestToken));
+      return;
+    }
+    if (!getApiBaseUrl() || !getTenant()) {
+      return;
+    }
+    const response = await fetch(`${getApiBaseUrl()}/erp/${getTenant()}/auth/get-permission`, {
+      credentials: 'include',
+    });
+    if (response.ok) {
+      publishUserName((await response.json())?.userName);
+    }
+  } catch (err) {
+    console.warn('[header] could not load the user name:', err?.message || err);
   }
 };
 
@@ -736,6 +793,7 @@ class ApiService {
     try {
       if (data?.guestToken) {
         sessionStorage.setItem('actecal_guestToken', data.guestToken);
+        publishUserName(guestNameFromShareToken(data.guestToken));
       }
       if (data?.permToken) {
         sessionStorage.setItem('actecal_permToken', data.permToken);
