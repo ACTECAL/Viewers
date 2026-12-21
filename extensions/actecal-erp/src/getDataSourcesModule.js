@@ -53,8 +53,9 @@ function createActecalApiDataSource(actecalConfig, userAuthenticationService, ex
                 //    could never help. This is the ?sharecode= entry point
                 //    (extensions/actecal-erp/src/index.js), which carries no
                 //    userId, and it keeps its previous silent-failure behaviour.
-                const { apiBaseUrl, tenant } = window.config;
-                const baseUrl = `${apiBaseUrl}/erp/${tenant}/dicom`;
+                // The workspace comes from the host name or ?tenant= (ApiService getTenant), not the build-time
+                // window.config.tenant: a guest of another workspace was sent to that one and refused.
+                const baseUrl = apiService.baseUrl;
                 const headers = { 'x-user-id': userId };
 
                 if (guestToken) headers['Authorization'] = `Bearer ${guestToken}`;
