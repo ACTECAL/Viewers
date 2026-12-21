@@ -1,9 +1,11 @@
 import React, { useState, useEffect, useRef } from 'react';
 import PropTypes from 'prop-types';
 import { useSystem } from '@ohif/core';
+import { getTenant } from '../services/ApiService';
 
 const API_BASE_URL = window.config.apiBaseUrl;
-const TENANT = window.config.tenant;
+// The workspace from the host name or ?tenant= (ApiService getTenant), not the build-time window.config.tenant.
+const TENANT = getTenant();
 
 function CollaborativeNotesPanel() {
   const { servicesManager } = useSystem();
