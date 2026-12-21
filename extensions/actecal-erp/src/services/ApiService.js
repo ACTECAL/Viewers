@@ -791,6 +791,29 @@ class ApiService {
     });
   }
 
+  async fetchStudyNotes(studyInstanceUid) {
+    const response = await authFetch(
+      `${this.baseUrl}/studies/${encodeURIComponent(studyInstanceUid)}/notes`
+    );
+    if (!response.ok) {
+      throw new Error(`Chat could not be loaded (${response.status})`);
+    }
+    return response.json();
+  }
+  async addStudyNote(studyInstanceUid, text) {
+    const response = await authFetch(
+      `${this.baseUrl}/studies/${encodeURIComponent(studyInstanceUid)}/notes`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'x-user-id': this.userId },
+        body: JSON.stringify({ text }),
+      }
+    );
+    if (!response.ok) {
+      throw new Error(`Message not sent (${response.status})`);
+    }
+    return response.json();
+  }
   async deleteMeasurement(annotationUID) {
     return authFetch(`${this.baseUrl}/measurements/${annotationUID}`, {
       method: 'DELETE',

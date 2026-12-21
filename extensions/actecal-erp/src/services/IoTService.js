@@ -221,6 +221,17 @@ class IoTService {
           ? topic.slice(this.topicPrefix.length).split('/')[0] || null
           : null;
 
+      // Study chat (erp-api POST /dicom/studies/:uid/notes publishes { type: "note" } on the same topic).
+      if (payload.type === 'note') {
+        if (payload.note) {
+          window.dispatchEvent(
+            new CustomEvent('ACTECAL_NEW_NOTE', {
+              detail: { ...payload.note, studyInstanceUid: payload.studyInstanceUid || topicStudy },
+            })
+          );
+        }
+        return;
+      }
       window.dispatchEvent(
         new CustomEvent('actecal:externalMeasurement', {
           detail: {

@@ -1,149 +1,180 @@
-import React, { useState, useEffect, useRef } from 'react';
-import PropTypes from 'prop-types';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { useSystem } from '@ohif/core';
-import { getTenant } from '../services/ApiService';
+import ApiService from '../services/ApiService';
 
-const API_BASE_URL = window.config.apiBaseUrl;
-// The workspace from the host name or ?tenant= (ApiService getTenant), not the build-time window.config.tenant.
-const TENANT = getTenant();
+// Study chat for everyone who has the study open: signed-in doctors and share-link guests.
+// Messages are stored by erp-api (GET/POST /dicom/studies/:uid/notes) and arrive live on the study's IoT topic,
+// which IoTService turns into ACTECAL_NEW_NOTE events.
+
+const studyFromViewportGrid = viewportGridService => {
+  const state = viewportGridService.getState();
+  const viewports = state.viewports instanceof Map ? [...state.viewports.values()] : state.viewports || [];
+  const active =
+    (state.viewports instanceof Map ? state.viewports.get(state.activeViewportId) : null) ||
+    viewports[state.activeViewportIndex] ||
+    viewports[0];
+  return active?.StudyInstanceUID || active?.displaySetOptions?.[0]?.StudyInstanceUID || null;
+};
+
+const studyFromUrl = () => {
+  try {
+    const value = new URLSearchParams(window.location.search).get('StudyInstanceUIDs') || '';
+    return value.split(',')[0] || null;
+  } catch (err) {
+    return null;
+  }
+};
 
 function CollaborativeNotesPanel() {
   const { servicesManager } = useSystem();
   const [notes, setNotes] = useState([]);
   const [inputText, setInputText] = useState('');
-  const [studyUid, setStudyUid] = useState(null);
+  const [studyUid, setStudyUid] = useState(() => studyFromUrl());
   const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
+  const [sending, setSending] = useState(false);
   const scrollRef = useRef(null);
+
+  // Add messages once each: the sender gets its own message from the POST and again from the IoT echo.
+  const mergeNotes = useCallback(incoming => {
+    setNotes(prev => {
+      const seen = new Set(prev.map(n => n.id));
+      const added = incoming.filter(n => n && !seen.has(n.id));
+      return added.length ? [...prev, ...added] : prev;
+    });
+  }, []);
 
   useEffect(() => {
     const { viewportGridService } = servicesManager.services;
+    const fromGrid = studyFromViewportGrid(viewportGridService);
+    if (fromGrid) {
+      setStudyUid(fromGrid);
+    }
     const subscription = viewportGridService.subscribe(
       viewportGridService.EVENTS.ACTIVE_VIEWPORT_ID_CHANGED,
       () => {
-        const state = viewportGridService.getState();
-        const activeViewport = state.viewports[state.activeViewportIndex];
-        const currentUid = activeViewport?.StudyInstanceUID;
-        
-        if (currentUid && currentUid !== studyUid) {
-          setStudyUid(currentUid);
+        const current = studyFromViewportGrid(viewportGridService);
+        if (current) {
+          setStudyUid(current);
         }
       }
     );
-
     return () => subscription.unsubscribe();
-  }, [servicesManager, studyUid]);
-
-  const getHeaders = () => {
-    const headers = { 'Content-Type': 'application/json' };
-    const userId = localStorage.getItem('actecal_userId');
-    const guestToken = sessionStorage.getItem('actecal_guestToken');
-    
-    if (userId) headers['x-user-id'] = userId;
-    if (guestToken) headers['Authorization'] = `Bearer ${guestToken}`;
-    
-    return headers;
-  };
-
-  const fetchNotes = async () => {
-    if (!studyUid) return;
-    setLoading(true);
-    try {
-      const res = await fetch(`${API_BASE_URL}/erp/${TENANT}/dicom/studies/${studyUid}/notes`, {
-        credentials: 'include',
-        headers: getHeaders()
-      });
-      if (res.ok) {
-        const data = await res.json();
-        setNotes(data || []);
-      }
-    } catch (e) {
-      console.error("Failed to fetch notes", e);
-    } finally {
-      setLoading(false);
-    }
-  };
+  }, [servicesManager]);
 
   useEffect(() => {
-    fetchNotes();
-
-    // Listen for real-time IoT Core pushes for new notes
-    const handleNewNote = (event) => {
-      const newNote = event.detail;
-      setNotes((prev) => [...prev, newNote]);
+    if (!studyUid) {
+      return undefined;
+    }
+    let cancelled = false;
+    setNotes([]);
+    setError('');
+    setLoading(true);
+    new ApiService()
+      .fetchStudyNotes(studyUid)
+      .then(rows => {
+        if (!cancelled) {
+          mergeNotes(Array.isArray(rows) ? rows : []);
+        }
+      })
+      .catch(err => {
+        if (!cancelled) {
+          setError(err.message || 'Chat could not be loaded');
+        }
+      })
+      .finally(() => {
+        if (!cancelled) {
+          setLoading(false);
+        }
+      });
+    const handleNewNote = event => {
+      const note = event.detail;
+      if (note && (!note.studyInstanceUid || note.studyInstanceUid === studyUid)) {
+        mergeNotes([note]);
+      }
     };
     window.addEventListener('ACTECAL_NEW_NOTE', handleNewNote);
-    
-    return () => window.removeEventListener('ACTECAL_NEW_NOTE', handleNewNote);
-  }, [studyUid]);
+    return () => {
+      cancelled = true;
+      window.removeEventListener('ACTECAL_NEW_NOTE', handleNewNote);
+    };
+  }, [studyUid, mergeNotes]);
 
   useEffect(() => {
-    // Scroll to bottom on new note
     if (scrollRef.current) {
       scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
     }
   }, [notes]);
 
   const submitNote = async () => {
-    if (!inputText.trim() || !studyUid) return;
-    
-    const notePayload = { text: inputText };
-    setInputText(''); // optimistic clear
-    
+    const text = inputText.trim();
+    if (!text || !studyUid || sending) {
+      return;
+    }
+    setSending(true);
+    setError('');
     try {
-      const res = await fetch(`${API_BASE_URL}/erp/${TENANT}/dicom/studies/${studyUid}/notes`, {
-        method: 'POST',
-        credentials: 'include',
-        headers: getHeaders(),
-        body: JSON.stringify(notePayload)
-      });
-      if (res.ok) {
-        const savedNote = await res.json();
-        // Assume IoT Core will echo it back to us anyway, or append locally
-        setNotes((prev) => [...prev, savedNote]);
-      }
-    } catch (e) {
-      console.error("Failed to post note", e);
+      const saved = await new ApiService().addStudyNote(studyUid, text);
+      setInputText('');
+      mergeNotes([saved]);
+    } catch (err) {
+      setError(err.message || 'Message not sent');
+    } finally {
+      setSending(false);
     }
   };
 
   return (
     <div className="flex h-full flex-col bg-black text-white">
-      <div className="flex-1 overflow-y-auto p-4 space-y-4" ref={scrollRef}>
+      <div
+        className="flex-1 space-y-4 overflow-y-auto p-4"
+        ref={scrollRef}
+      >
         {!studyUid ? (
-          <div className="text-gray-400">Please load a study to view notes.</div>
+          <div className="text-gray-400">Open a study to chat about it.</div>
         ) : loading && notes.length === 0 ? (
-          <div className="text-gray-400">Loading notes...</div>
+          <div className="text-gray-400">Loading chat...</div>
         ) : notes.length === 0 ? (
-          <div className="text-gray-400 text-sm">No notes yet. Be the first to start the discussion.</div>
+          <div className="text-sm text-gray-400">
+            No messages yet. Messages here reach everyone who has this study open.
+          </div>
         ) : (
-          notes.map((note, idx) => (
-            <div key={idx} className="rounded-md bg-secondary-dark p-3">
-              <div className="flex justify-between text-xs text-gray-400 mb-1">
-                <span className="font-bold text-primary-light">{note.authorName || 'User'}</span>
-                <span>{new Date(note.createdAt).toLocaleTimeString()}</span>
+          notes.map(note => (
+            <div
+              key={note.id}
+              className="bg-secondary-dark rounded-md p-3"
+            >
+              <div className="mb-1 flex justify-between text-xs text-gray-400">
+                <span className="text-primary-light font-bold">
+                  {note.authorName || 'Doctor'}
+                  {note.isGuest ? ' (guest)' : ''}
+                </span>
+                <span>{note.createdAt ? new Date(note.createdAt).toLocaleTimeString() : ''}</span>
               </div>
-              <p className="text-sm">{note.text}</p>
+              <p className="whitespace-pre-wrap break-words text-sm">{note.text}</p>
             </div>
           ))
         )}
       </div>
-      
+      {error && <div className="px-3 pb-1 text-xs text-red-400">{error}</div>}
       {studyUid && (
-        <div className="p-3 border-t border-secondary-main">
+        <div className="border-secondary-main border-t p-3">
           <div className="flex gap-2">
-            <input 
-              type="text" 
-              className="flex-1 rounded-md bg-secondary-main p-2 text-white outline-none"
-              placeholder="Type a note..."
+            <input
+              type="text"
+              maxLength={2000}
+              className="bg-secondary-main flex-1 rounded-md p-2 text-white outline-none"
+              placeholder="Type a message..."
               value={inputText}
-              onChange={(e) => setInputText(e.target.value)}
-              onKeyDown={(e) => e.key === 'Enter' && submitNote()}
+              onChange={e => setInputText(e.target.value)}
+              onKeyDown={e => e.key === 'Enter' && submitNote()}
             />
-            <button 
-              className="rounded-md bg-primary-main px-4 py-2 font-semibold hover:bg-primary-light"
+            <button
               onClick={submitNote}
+              disabled={sending || !inputText.trim()}
+              className="rounded-md bg-primary-main px-4 py-2 font-semibold hover:bg-primary-light disabled:opacity-50"
             >
-              Send
+              {sending ? '...' : 'Send'}
             </button>
           </div>
         </div>
@@ -151,9 +182,5 @@ function CollaborativeNotesPanel() {
     </div>
   );
 }
-
-CollaborativeNotesPanel.propTypes = {
-  servicesManager: PropTypes.object.isRequired,
-};
 
 export default CollaborativeNotesPanel;
