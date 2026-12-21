@@ -39,7 +39,7 @@ const TENANT_PATTERN = /^[a-z0-9][a-z0-9-]{0,62}$/i;
 //   return window.config?.tenant;
 // };
 
-const getTenant = () => {
+export const getTenant = () => {
   // 1. Get tenant from current URL hostname
   try {
     const hostname = window.location.hostname;
@@ -657,7 +657,18 @@ const authFetch = async (url, options = {}) => {
         failedQueue.push({ resolve, reject });
       });
 
-      return authFetch(url, { ...requestOptions, __retried: true });
+      // The refresh rotated the access token and permToken. The caller's headers still carry the old x-perm,
+      // which the API refuses (its ath no longer matches), so a call queued behind the refresh failed again
+      // and sent the doctor to the sign-in page about an hour into a session.
+      const refreshedUser = JSON.parse(localStorage.getItem('user') || '{}');
+      return authFetch(url, {
+        ...requestOptions,
+        __retried: true,
+        headers: {
+          ...(requestOptions.headers || {}),
+          ...(refreshedUser?.permToken ? { 'x-perm': refreshedUser.permToken } : {}),
+        },
+      });
     }
 
     try {
