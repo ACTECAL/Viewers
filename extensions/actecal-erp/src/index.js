@@ -999,8 +999,8 @@ function getPanelModule({ commandsManager, extensionManager, servicesManager }) 
     {
       name: 'notes',
       iconName: 'notifications-info',
-      iconLabel: 'Notes',
-      label: 'Collaborative Notes',
+      iconLabel: 'Chat',
+      label: 'Chat with doctors on this study',
       component: CollaborativeNotesPanel,
     },
     {
