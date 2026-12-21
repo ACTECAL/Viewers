@@ -53,7 +53,19 @@ const getTenant = () => {
     // Fall through to localStorage and config
   }
 
-  // 2. Fallback to localStorage
+  // 2. The ?tenant= that the ERP launch (Receipt.js) and share links carry. Share links sent before the
+  //    workspace host was used open on the bare host; without this their study and token calls went to the
+  //    build-time window.config.tenant.
+  try {
+    const fromUrl = new URLSearchParams(window.location.search).get('tenant');
+    if (fromUrl && TENANT_PATTERN.test(fromUrl)) {
+      return fromUrl;
+    }
+  } catch (err) {
+    // Fall through to localStorage and config
+  }
+
+  // 3. Fallback to localStorage
   try {
     const stored = localStorage.getItem('tenantName');
 
@@ -556,6 +568,18 @@ const redirectToLogin = () => {
 // ────────────────────────────────────────────────
 // Enhanced Fetch with 401 Refresh Logic
 // ────────────────────────────────────────────────
+// A doctor who opened a share link (?sharecode=) and holds its guest token.
+const isShareGuestSession = () => {
+  try {
+    return (
+      !!new URLSearchParams(window.location.search).get('sharecode') &&
+      !!sessionStorage.getItem('actecal_guestToken')
+    );
+  } catch (err) {
+    return false;
+  }
+};
+
 const authFetch = async (url, options = {}) => {
   console.log('[AUTH FETCH] Request:', url);
 
@@ -598,6 +622,12 @@ const authFetch = async (url, options = {}) => {
     // 401ing recurses through the refresh path forever.
     if (requestOptions.__retried) {
       console.error('[AUTH FETCH] 401 after refresh, giving up:', url);
+      // A share-link guest has no ERP account: a route the link does not cover (templates, dictation settings)
+      // answers 401 even after the share session is re-opened. Fail that call only and keep the guest in the
+      // viewer; sending them to the sign-in page ended the consultation.
+      if (isShareGuestSession()) {
+        throw new Error(`HTTP error! status: ${response.status}`);
+      }
       clearReturnTo();
       redirectToLogin();
       throw new Error(`HTTP error! status: ${response.status}`);
