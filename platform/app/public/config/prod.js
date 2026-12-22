@@ -18,8 +18,10 @@ window.config = {
   // callback URLs.
   auth: {
     cognitoDomain: 'https://sso.actecal.com', // prod pool's custom domain
-    // The tenant's own client comes from its /config; no shared default on live.
-    clientId: '',
+    // The shared sign-in client of every live workspace (terraform envs/prod/sign_in_client.tf, tenant-less
+    // sign-in). Client ids are public. Empty left a signed-out doctor on a blank viewer ("Cannot redirect to
+    // Cognito"): the viewer cannot read the ERP's tenant config, which lives on the ERP's origin.
+    clientId: '4u16fijdkc74adnhl86od4fdvk',
     redirectUri: '',
   },
   // No `ai` block: it fed the old browser-side Gemini client (extensions/actecal-erp/src/services/AiService.js),
