@@ -314,8 +314,24 @@ function SubmitReportPlugin({
   const { uiNotificationService } = servicesManager.services;
 
   useEffect(() => {
-    const handleSubmit = async () => {
+    const handleSubmit = async (event?: Event) => {
       if (!studyUid) return;
+      // Report sign-off: the buttons of the report panel send { reportType, addendumReason }; the old
+      // Submit Report button sends nothing and means "final".
+      const detail = ((event as CustomEvent | undefined)?.detail || {}) as { reportType?: string; addendumReason?: string };
+      const reportType = ['draft', 'preliminary', 'final', 'addendum'].includes(detail.reportType || '')
+        ? (detail.reportType as string)
+        : 'final';
+      if (
+        (reportType === 'final' || reportType === 'addendum') &&
+        !window.confirm(
+          reportType === 'final'
+            ? 'Sign this report as FINAL? A final report is locked. Later changes need an addendum.'
+            : 'Sign this addendum? The final report stays as it is.'
+        )
+      ) {
+        return;
+      }
 
       try {
         uiNotificationService.show({
@@ -377,14 +393,16 @@ function SubmitReportPlugin({
           studyInstanceUid: studyUid,
           template: JSON.stringify(jsonState),
           pdfBase64,
-          reportType: 'final',
+          reportType,
+          addendumReason: detail.addendumReason,
           transcript: transcriptRef?.current || '',
           aiNotes: aiNotesRef?.current || '',
         });
+        window.dispatchEvent(new Event('report-submitted'));
 
         uiNotificationService.show({
-          title: 'Report Submitted',
-          message: 'Report successfully submitted to the server!',
+          title: reportType === 'draft' ? 'Draft Saved' : reportType === 'preliminary' ? 'Preliminary Report Saved' : 'Report Submitted',
+          message: reportType === 'draft' || reportType === 'preliminary' ? 'Report saved. You can keep editing it.' : 'Report successfully submitted to the server!',
           type: 'success',
           duration: 5000,
         });

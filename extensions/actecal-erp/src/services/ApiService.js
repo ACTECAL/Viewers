@@ -908,6 +908,8 @@ class ApiService {
     );
   }
 
+  // reportType: 'draft' | 'preliminary' | 'final' | 'addendum'. The server checks the hms:doctor permission
+  // (so the permission token is sent) and locks a final report; an addendum needs a reason.
   async submitReportViaERP({
     studyInstanceUid,
     template,
@@ -915,10 +917,11 @@ class ApiService {
     reportType,
     transcript,
     aiNotes,
+    addendumReason,
   }) {
     return authFetch(`${this.baseUrl}/submit-report-erp`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', ...this._permissionHeaders() },
       body: JSON.stringify({
         studyInstanceUid,
         template,
@@ -926,10 +929,22 @@ class ApiService {
         reportType,
         transcript,
         aiNotes,
+        addendumReason,
       }),
     });
   }
-
+  // Report versions of a study (draft, preliminary, final, addendum), oldest first.
+  async getReportVersions(studyInstanceUid) {
+    return authFetch(`${this.baseUrl}/studies/${encodeURIComponent(studyInstanceUid)}/report-versions`, {
+      headers: this._permissionHeaders(),
+    });
+  }
+  // Earlier studies of the same patient, newest first.
+  async getPriors(studyInstanceUid) {
+    return authFetch(`${this.baseUrl}/studies/${encodeURIComponent(studyInstanceUid)}/priors`, {
+      headers: this._permissionHeaders(),
+    });
+  }
   async getRecordingConfig(refId) {
     const res = await authFetch(`${this._hmsUrl()}/get-recording-config`, {
       method: 'POST',
