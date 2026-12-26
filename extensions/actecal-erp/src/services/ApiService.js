@@ -288,6 +288,7 @@ export const restoreReturnTo = () => {
 // ────────────────────────────────────────────────
 let isRefreshing = false;
 let failedQueue = [];
+let permissionPromise = null;
 
 const processQueue = (error = null) => {
   failedQueue.forEach(prom => {
@@ -297,15 +298,24 @@ const processQueue = (error = null) => {
   failedQueue = [];
 };
 
+const readStoredPermToken = () => {
+  try {
+    return JSON.parse(localStorage.getItem('user') || '{}')?.permToken || null;
+  } catch (err) {
+    return null;
+  }
+};
+
 // Fetch fresh permissions + permToken from the erp-api backend.
-// Called after a successful token refresh so the stored user stays valid.
+// Called after a successful token refresh or on a cold viewer origin when
+// cookies already hold a valid session but localStorage.user has not been populated yet.
 const fetchAndStorePermissions = async () => {
   try {
     const response = await fetch(`${getApiBaseUrl()}/erp/${getTenant()}/auth/get-permission`, {
       credentials: 'include',
     });
 
-    if (!response.ok) return;
+    if (!response.ok) return null;
 
     const data = await response.json();
 
@@ -318,11 +328,33 @@ const fetchAndStorePermissions = async () => {
         userId: data.userId || currentUser.userId,
       };
       localStorage.setItem('user', JSON.stringify(updatedUser));
+      if (data.userId && !localStorage.getItem('actecal_userId')) {
+        localStorage.setItem('actecal_userId', String(data.userId));
+      }
     }
     publishUserName(data?.userName);
+    return data?.permToken || null;
   } catch (err) {
     console.error('Permission fetch failed:', err);
+    return null;
   }
+};
+
+// Single-flight hydration of permToken on the viewer origin using existing .actecal.com cookies,
+// avoiding POST /auth/token cookie rotation when the user simply opened Spectra from the ERP tab.
+const ensurePermissionToken = async () => {
+  if (sessionStorage.getItem('actecal_guestToken') || sessionStorage.getItem('actecal_permToken')) {
+    return null;
+  }
+  const existing = readStoredPermToken();
+  if (existing) return existing;
+  if (!getApiBaseUrl() || !getTenant()) return null;
+  if (!permissionPromise) {
+    permissionPromise = fetchAndStorePermissions().finally(() => {
+      permissionPromise = null;
+    });
+  }
+  return permissionPromise;
 };
 
 // The header shows this name (platform/ui-next Header.tsx reads sessionStorage
@@ -650,6 +682,23 @@ const authFetch = async (url, options = {}) => {
       }
     }
 
+    const hadPermHeader = Boolean(
+      requestOptions.headers?.['x-perm'] || requestOptions.headers?.['X-Perm'] || readStoredPermToken()
+    );
+    if (!hadPermHeader && !requestOptions.__permChecked && !isShareGuestSession()) {
+      const hydratedPerm = await ensurePermissionToken();
+      if (hydratedPerm) {
+        return authFetch(url, {
+          ...requestOptions,
+          __permChecked: true,
+          headers: {
+            ...(requestOptions.headers || {}),
+            'x-perm': hydratedPerm,
+          },
+        });
+      }
+    }
+
     if (isRefreshing) {
       console.log('[AUTH FETCH] Waiting for existing refresh');
 
@@ -784,6 +833,7 @@ class ApiService {
   // SigV4 presigned AWS IoT Core WebSocket URL (MQTT over wss). The browser
   // cannot hold AWS credentials, so erp-api signs the handshake.
   async getIotUrl() {
+    await ensurePermissionToken();
     // x-perm: erp-api checks that signed-in users hold this tenant's
     // permission token before issuing a URL.
     return authFetch(`${this.baseUrl}/iot-url`, {
@@ -919,6 +969,7 @@ class ApiService {
     aiNotes,
     addendumReason,
   }) {
+    await ensurePermissionToken();
     return authFetch(`${this.baseUrl}/submit-report-erp`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', ...this._permissionHeaders() },
@@ -935,12 +986,14 @@ class ApiService {
   }
   // Report versions of a study (draft, preliminary, final, addendum), oldest first.
   async getReportVersions(studyInstanceUid) {
+    await ensurePermissionToken();
     return authFetch(`${this.baseUrl}/studies/${encodeURIComponent(studyInstanceUid)}/report-versions`, {
       headers: this._permissionHeaders(),
     });
   }
   // Earlier studies of the same patient, newest first.
   async getPriors(studyInstanceUid) {
+    await ensurePermissionToken();
     return authFetch(`${this.baseUrl}/studies/${encodeURIComponent(studyInstanceUid)}/priors`, {
       headers: this._permissionHeaders(),
     });
@@ -972,6 +1025,7 @@ class ApiService {
   }
 
   async getTenantSettings() {
+    await ensurePermissionToken();
     return authFetch(`${getApiBaseUrl()}/erp/${getTenant()}/settings`, {
       headers: this._permissionHeaders(),
     });
@@ -992,6 +1046,7 @@ class ApiService {
   }
 
   async consumeAiCredit(amount = 1) {
+    await ensurePermissionToken();
     const headers = {
       'Content-Type': 'application/json',
       ...this._permissionHeaders(),
