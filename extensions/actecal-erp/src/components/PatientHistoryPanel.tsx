@@ -1,6 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { useSystem } from '@ohif/core';
 import ApiService from '../services/ApiService';
+import PriorsList from './PriorsList';
+import ReportSignoff from './ReportSignoff';
 
 const PatientHistoryPanel = () => {
   const { servicesManager } = useSystem();
@@ -86,6 +88,8 @@ const PatientHistoryPanel = () => {
 
   return (
     <div className="flex flex-col p-4 text-white">
+      <ReportSignoff studyInstanceUid={studyInstanceUid} />
+      <PriorsList studyInstanceUid={studyInstanceUid} />
       <div className="flex flex-col gap-1 mb-4">
         <h3 className="text-lg font-semibold">Patient History</h3>
         {history.length > 0 && history[0]?.patientName && (
