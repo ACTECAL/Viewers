@@ -54,6 +54,7 @@ import { getCenterExtent } from './utils/getCenterExtent';
 import { EasingFunctionEnum } from './utils/transitions';
 import { createSegmentationForViewport } from './utils/createSegmentationForViewport';
 import { utilities as segmentationUtilities } from '@cornerstonejs/tools/segmentation';
+import getCornerstoneBlendMode from './utils/getCornerstoneBlendMode';
 import i18n from '@ohif/i18n';
 
 const { add, intersect, subtract, copy } = cstUtils.contourSegmentation;
@@ -1473,6 +1474,32 @@ function commandsModule({
       viewport.render();
     },
 
+    setViewportProjectionSlab: ({ viewportId, blendMode = 'composite', slabThickness }) => {
+      const targetId = viewportId ?? viewportGridService.getActiveViewportId();
+      const viewport = cornerstoneViewportService.getCornerstoneViewport(targetId);
+      if (!viewport) {
+        return;
+      }
+      if (!(viewport instanceof BaseVolumeViewport)) {
+        commandsManager.runCommand('toggleHangingProtocol', { protocolId: 'mpr' });
+        uiNotificationService?.show({
+          title: '3D Volume Projection',
+          message: 'Switched to 3D MPR volume so MIP / MinIP slab thickness can be applied.',
+          type: 'info',
+          duration: 3000,
+        });
+        return;
+      }
+      const modeEnum = getCornerstoneBlendMode(blendMode === 'composite' ? '' : blendMode);
+      if (typeof viewport.setBlendMode === 'function') {
+        viewport.setBlendMode(modeEnum);
+      }
+      if (slabThickness !== undefined && typeof viewport.setSlabThickness === 'function') {
+        viewport.setSlabThickness(Number(slabThickness));
+      }
+      viewport.render();
+    },
+
     /**
      * Sets the volume quality for a given viewport.
      * @param {string} viewportId - The ID of the viewport to set the volume quality.
@@ -2656,6 +2683,9 @@ function commandsModule({
     },
     setViewportPreset: {
       commandFn: actions.setViewportPreset,
+    },
+    setViewportProjectionSlab: {
+      commandFn: actions.setViewportProjectionSlab,
     },
     setVolumeRenderingQulaity: {
       commandFn: actions.setVolumeRenderingQulaity,
