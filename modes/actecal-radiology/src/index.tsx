@@ -231,14 +231,19 @@ export function onModeExit({ servicesManager }: withAppTypes) {
 export const toolbarSections = {
   [TOOLBAR_SECTIONS.primary]: [
     'WindowLevel',
+    'windowLevelMenu',
     'Pan',
     'Zoom',
     'StackScroll',
     'MeasurementTools',
     'MPR',
+    'ProjectionSlabMenu',
     'Menu3D',
     'Crosshairs',
     'TrackballRotate',
+    'Cine',
+    'ImageSliceSync',
+    'ReferenceLines',
     'invert',
     'Reset',
     'MoreTools',
@@ -285,6 +290,16 @@ export const toolbarSections = {
     '3DFourUp',
     '3DPrimary',
     '3DOnly',
+  ],
+
+  ProjectionSlabMenu: [
+    'ProjMIP5',
+    'ProjMIP10',
+    'ProjMIP20',
+    'ProjMinIP5',
+    'ProjMinIP10',
+    'ProjAvg5',
+    'ProjReset',
   ],
 
   MoreTools: [

@@ -51,6 +51,16 @@ const toolbarButtons: Button[] = [
       icon: 'osirix-3d',
     },
   },
+  {
+    id: 'ProjectionSlabMenu',
+    uiType: 'ohif.toolButtonList',
+    props: {
+      buttonSection: true,
+      icon: 'icon-mpr',
+      label: 'MIP / Slab',
+      tooltip: 'MIP, MinIP, Average & Slab Thickness (mm)',
+    },
+  },
   // tool defs
   {
     id: 'modalityLoadBadge',
@@ -822,6 +832,104 @@ const toolbarButtons: Button[] = [
   //   },
   // },
   // },
+  {
+    id: 'ProjMIP5',
+    uiType: 'ohif.toolButton',
+    props: {
+      icon: 'icon-mpr',
+      label: 'MIP (5 mm)',
+      tooltip: 'Maximum Intensity Projection — 5 mm slab',
+      commands: {
+        commandName: 'setViewportProjectionSlab',
+        commandOptions: { blendMode: 'mip', slabThickness: 5 },
+      },
+      evaluate: 'evaluate.action',
+    },
+  },
+  {
+    id: 'ProjMIP10',
+    uiType: 'ohif.toolButton',
+    props: {
+      icon: 'icon-mpr',
+      label: 'MIP (10 mm)',
+      tooltip: 'Maximum Intensity Projection — 10 mm slab',
+      commands: {
+        commandName: 'setViewportProjectionSlab',
+        commandOptions: { blendMode: 'mip', slabThickness: 10 },
+      },
+      evaluate: 'evaluate.action',
+    },
+  },
+  {
+    id: 'ProjMIP20',
+    uiType: 'ohif.toolButton',
+    props: {
+      icon: 'icon-mpr',
+      label: 'MIP (20 mm)',
+      tooltip: 'Maximum Intensity Projection — 20 mm slab',
+      commands: {
+        commandName: 'setViewportProjectionSlab',
+        commandOptions: { blendMode: 'mip', slabThickness: 20 },
+      },
+      evaluate: 'evaluate.action',
+    },
+  },
+  {
+    id: 'ProjMinIP5',
+    uiType: 'ohif.toolButton',
+    props: {
+      icon: 'icon-mpr',
+      label: 'MinIP (5 mm)',
+      tooltip: 'Minimum Intensity Projection — 5 mm slab',
+      commands: {
+        commandName: 'setViewportProjectionSlab',
+        commandOptions: { blendMode: 'minip', slabThickness: 5 },
+      },
+      evaluate: 'evaluate.action',
+    },
+  },
+  {
+    id: 'ProjMinIP10',
+    uiType: 'ohif.toolButton',
+    props: {
+      icon: 'icon-mpr',
+      label: 'MinIP (10 mm)',
+      tooltip: 'Minimum Intensity Projection — 10 mm slab',
+      commands: {
+        commandName: 'setViewportProjectionSlab',
+        commandOptions: { blendMode: 'minip', slabThickness: 10 },
+      },
+      evaluate: 'evaluate.action',
+    },
+  },
+  {
+    id: 'ProjAvg5',
+    uiType: 'ohif.toolButton',
+    props: {
+      icon: 'icon-mpr',
+      label: 'Average (5 mm)',
+      tooltip: 'Average Intensity Projection — 5 mm slab',
+      commands: {
+        commandName: 'setViewportProjectionSlab',
+        commandOptions: { blendMode: 'avg', slabThickness: 5 },
+      },
+      evaluate: 'evaluate.action',
+    },
+  },
+  {
+    id: 'ProjReset',
+    uiType: 'ohif.toolButton',
+    props: {
+      icon: 'tool-reset',
+      label: 'Thin Slice (Reset)',
+      tooltip: 'Reset projection to standard thin slice',
+      commands: {
+        commandName: 'setViewportProjectionSlab',
+        commandOptions: { blendMode: 'composite', slabThickness: 0.1 },
+      },
+      evaluate: 'evaluate.action',
+    },
+  },
   {
     id: 'Share',
     uiType: 'ohif.toolButton',

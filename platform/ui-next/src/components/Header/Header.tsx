@@ -24,6 +24,8 @@ interface HeaderProps {
   }>;
   isReturnEnabled?: boolean;
   onClickReturnButton?: () => void;
+  // A tooltip for the back arrow (Spectra Desktop: "Back to the library").
+  returnTitle?: string;
   isSticky?: boolean;
   WhiteLabeling?: {
     createLogoComponentFn?: (React: any, props: any) => ReactNode;
@@ -38,6 +40,7 @@ function Header({
   menuOptions,
   isReturnEnabled = true,
   onClickReturnButton,
+  returnTitle,
   isSticky = false,
   WhiteLabeling,
   PatientInfo,
@@ -115,6 +118,7 @@ function Header({
                   isReturnEnabled && 'cursor-pointer'
                 )}
                 onClick={onClickReturn}
+                title={isReturnEnabled ? returnTitle : undefined}
                 data-cy="return-to-work-list"
               >
                 {isReturnEnabled && <Icons.ArrowLeft className="text-primary ml-1 h-7 w-7" />}
@@ -145,8 +149,8 @@ function Header({
 
               <div className="border-muted mx-1.5 h-[25px] border-r hidden md:block"></div>
 
-              {/* Signed-in user */}
-              {!isReturnEnabled && userName && (
+              {/* Signed-in user (hidden in the public offline edition, which has no sign-in) */}
+              {!isReturnEnabled && window.config?.actecal?.edition !== 'offline' && userName && (
                 <div
                   className="hidden md:flex flex-shrink-0 items-center text-white mr-4 text-sm font-semibold"
                   title={userName}

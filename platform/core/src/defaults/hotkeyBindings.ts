@@ -200,8 +200,32 @@ const bindings = [
   {
     commandName: 'setWindowLevelPreset',
     commandOptions: { presetName: 'ct-brain', presetIndex: 3 },
-    label: 'W/L Preset 4',
+    label: 'W/L Preset 4 (Brain)',
     keys: ['4'],
+  },
+  {
+    commandName: 'setWindowLevelPreset',
+    commandOptions: { presetName: 'ct-liver', presetIndex: 4 },
+    label: 'W/L Preset 5 (Liver)',
+    keys: ['5'],
+  },
+  {
+    commandName: 'setWindowLevelPreset',
+    commandOptions: { presetName: 'ct-mediastinum', presetIndex: 5 },
+    label: 'W/L Preset 6 (Mediastinum)',
+    keys: ['6'],
+  },
+  {
+    commandName: 'setWindowLevelPreset',
+    commandOptions: { presetName: 'ct-angio', presetIndex: 6 },
+    label: 'W/L Preset 7 (Angio / CTA)',
+    keys: ['7'],
+  },
+  {
+    commandName: 'setWindowLevelPreset',
+    commandOptions: { presetName: 'ct-stroke', presetIndex: 7 },
+    label: 'W/L Preset 8 (Stroke)',
+    keys: ['8'],
   },
   {
     commandName: 'deleteActiveAnnotation',
